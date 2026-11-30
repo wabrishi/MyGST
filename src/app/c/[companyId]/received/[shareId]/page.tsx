@@ -100,7 +100,7 @@ export default async function ReceivedDocPage({ params }: PageProps<"/c/[company
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {isPayment ? (
           <div className="flex flex-col gap-4">
             <PaymentDetails s={s} />

@@ -60,7 +60,7 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/c/[compa
       />
       <ShareStatus companyId={ctx.companyId} kind="PURCHASE_ORDER" sourceId={po.id} className="mb-4" />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card className="grid gap-3 p-4 text-sm sm:grid-cols-3">
             <div>

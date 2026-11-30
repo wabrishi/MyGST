@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Alert, Card, Table, Td, Th } from "@/components/ui";
 import { formatINR } from "@/lib/gst/calc";
 import { gstr3b, type TaxBucket } from "@/lib/reports/gst-returns";
@@ -43,6 +44,23 @@ export default async function Gstr3bPage({ params, searchParams }: PageProps<"/c
           This is a working summary from your books. Verify ITC against GSTR-2B before filing — only credit reflected in GSTR-2B is claimable.
         </Alert>
       </div>
+      {r.itcNoGstin.bills.length > 0 && (
+        <div className="mb-4">
+          <Alert kind="warning">
+            <b>{formatINR(r.itcNoGstin.igst + r.itcNoGstin.cgst + r.itcNoGstin.sgst)} of ITC is not included</b> because {r.itcNoGstin.bills.length === 1 ? "this purchase invoice has" : "these purchase invoices have"} no supplier GSTIN:{" "}
+            {r.itcNoGstin.bills.map((b, i) => (
+              <span key={b.id}>
+                {i > 0 && ", "}
+                <Link href={`/c/${ctx.companyId}/purchases/${b.id}`} className="font-semibold underline underline-offset-2">
+                  {b.number}
+                </Link>{" "}
+                ({b.party})
+              </span>
+            ))}
+            . Add the GSTIN to the supplier in Parties (their bills pick it up), or mark the bill&apos;s ITC as ineligible if the supplier is unregistered.
+          </Alert>
+        </div>
+      )}
 
       <Card className="mb-4">
         <h2 className="p-3 font-semibold">3.1 Outward supplies and inward supplies liable to reverse charge</h2>

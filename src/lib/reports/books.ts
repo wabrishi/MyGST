@@ -84,7 +84,8 @@ export async function partyLedger(companyId: string, partyId: string, from: stri
 
 // ───────────────────────── Ageing ─────────────────────────
 
-export const AGE_BUCKETS = ["Not due", "0–30", "31–60", "61–90", "90+"] as const;
+/** Days past due. Due today (or later) is "Not due"; an item without a due date falls due on its own date. */
+export const AGE_BUCKETS = ["Not due", "1–30", "31–60", "61–90", "90+"] as const;
 
 export async function ageing(companyId: string, side: "receivable" | "payable", asOf = todayIST()) {
   const items = side === "receivable" ? await openReceivables(db, companyId) : await openPayables(db, companyId);
@@ -102,7 +103,7 @@ export async function ageing(companyId: string, side: "receivable" | "payable", 
     const o = ownerOf.get(i.id)!;
     const due = i.dueDate || i.date;
     const days = Math.floor((asOfMs - Date.parse(due + "T00:00:00Z")) / 86_400_000);
-    const b = days < 0 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : days <= 90 ? 3 : 4;
+    const b = days <= 0 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : days <= 90 ? 3 : 4;
     const row = parties.get(o.partyId) ?? { partyId: o.partyId, name: o.partyName, buckets: [0, 0, 0, 0, 0], total: 0 };
     row.buckets[b] += i.balance;
     row.total += i.balance;

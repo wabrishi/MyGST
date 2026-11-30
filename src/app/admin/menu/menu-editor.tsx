@@ -77,7 +77,7 @@ export function MenuEditor({ defaults, initial }: { defaults: EditorSection[]; i
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted">
           <LayoutDashboard size={16} /> Dashboard <span className="ml-auto text-xs">always first</span>

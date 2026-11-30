@@ -19,7 +19,7 @@ export function WebsiteForm({ initial }: { initial: SiteContact }) {
   const whatsapp = v.sameWhatsapp ? mobile : normalizeMobile(v.whatsapp);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <form
         className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
         onSubmit={async (e) => {

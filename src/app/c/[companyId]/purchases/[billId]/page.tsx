@@ -52,7 +52,7 @@ export default async function PurchaseViewPage({ params }: PageProps<"/c/[compan
           )
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-4">
           <Card className="grid gap-3 p-4 sm:grid-cols-3">
             <div>

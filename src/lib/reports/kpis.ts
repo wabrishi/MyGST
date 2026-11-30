@@ -32,7 +32,7 @@ export async function dashboardKpis(companyId: string, from: string, to: string)
   const range = { gte: day(from), lte: day(to) };
   const today = todayIST();
 
-  const [docs, bills, receipts, quotes, receivables, payables, topCustomers, topProducts, ageingData, rates] = await Promise.all([
+  const [docs, bills, receipts, quotes, receivables, payables, topCustomers, topProducts, ageingData, rates, creditRates] = await Promise.all([
     db.document.findMany({
       where: { companyId, status: "ISSUED", type: { in: ["INVOICE", "CREDIT_NOTE", "DEBIT_NOTE"] }, date: range },
       select: { type: true, date: true, partyId: true, partyGstin: true, placeOfSupply: true, taxableTotal: true, cgst: true, sgst: true, igst: true, grandTotal: true },
@@ -61,11 +61,16 @@ export async function dashboardKpis(companyId: string, from: string, to: string)
       take: 5,
     }),
     ageing(companyId, "receivable", today),
+    // By GST rate, net of credit notes (same basis as "Sales (taxable)"): invoices + debit notes, less credit notes.
     db.documentItem.groupBy({
       by: ["gstRate"],
-      where: { document: { companyId, type: "INVOICE", status: "ISSUED", date: range } },
+      where: { document: { companyId, type: { in: ["INVOICE", "DEBIT_NOTE"] }, status: "ISSUED", date: range } },
       _sum: { taxable: true },
-      orderBy: { _sum: { taxable: "desc" } },
+    }),
+    db.documentItem.groupBy({
+      by: ["gstRate"],
+      where: { document: { companyId, type: "CREDIT_NOTE", status: "ISSUED", date: range } },
+      _sum: { taxable: true },
     }),
   ]);
 
@@ -93,11 +98,12 @@ export async function dashboardKpis(companyId: string, from: string, to: string)
       invoiceCount++;
       invoiceGross += P(d.grandTotal);
       row.invoiced += P(d.grandTotal) / 100;
-      byState.set(d.placeOfSupply, (byState.get(d.placeOfSupply) ?? 0) + P(d.taxableTotal));
       customers.add(d.partyId);
-      if (d.partyGstin) b2b += P(d.taxableTotal);
-      else b2c += P(d.taxableTotal);
     }
+    // Net of credit notes, like the taxable sales total.
+    byState.set(d.placeOfSupply, (byState.get(d.placeOfSupply) ?? 0) + t);
+    if (d.partyGstin) b2b += t;
+    else b2c += t;
     if (d.type === "CREDIT_NOTE") creditNotes += P(d.grandTotal);
   }
   const thisMonthKey = today.slice(0, 7);
@@ -121,7 +127,8 @@ export async function dashboardKpis(companyId: string, from: string, to: string)
 
   // ── Receivables / collections ──
   const receivable = receivables.reduce((s, r) => s + r.balance, 0);
-  const overdueItems = receivables.filter((r) => r.dueDate && r.dueDate < today);
+  // Same rule as the ageing report: past its due date, or its own date when it has none.
+  const overdueItems = receivables.filter((r) => (r.dueDate || r.date) < today);
   const overdue = overdueItems.reduce((s, r) => s + r.balance, 0);
   const payable = payables.reduce((s, r) => s + r.balance, 0);
   let collected = 0;
@@ -165,10 +172,18 @@ export async function dashboardKpis(companyId: string, from: string, to: string)
     customers: { active: customers.size, b2bPct: ratePct(b2b, b2b + b2c) },
     topCustomers: topCustomers.map((c) => ({ partyId: c.partyId, name: c.partyName, total: P(c._sum.grandTotal), invoices: c._count })),
     topProducts: topProducts.map((p) => ({ name: p.description, taxable: P(p._sum.taxable), qty: p._sum.qty?.toNumber() ?? 0 })),
-    salesByRate: rates.map((r) => ({ rate: r.gstRate.toNumber(), value: P(r._sum.taxable) })).filter((r) => r.value !== 0),
+    salesByRate: netByRate(rates, creditRates),
     salesByState,
     ageing: { labels: ["Not due", "0–30 days", "31–60 days", "61–90 days", "90+ days"], totals: ageingData.totals, grand: ageingData.grand },
   };
 }
 
 export type DashboardKpis = Awaited<ReturnType<typeof dashboardKpis>>;
+
+/** Taxable sales per GST rate: invoices and debit notes less credit notes, largest first. */
+function netByRate(plus: Array<{ gstRate: { toNumber(): number }; _sum: { taxable: { toNumber(): number } | null } }>, minus: typeof plus) {
+  const m = new Map<number, number>();
+  for (const r of plus) m.set(r.gstRate.toNumber(), (m.get(r.gstRate.toNumber()) ?? 0) + P(r._sum.taxable));
+  for (const r of minus) m.set(r.gstRate.toNumber(), (m.get(r.gstRate.toNumber()) ?? 0) - P(r._sum.taxable));
+  return [...m].map(([rate, value]) => ({ rate, value })).filter((r) => r.value !== 0).sort((a, b) => b.value - a.value);
+}

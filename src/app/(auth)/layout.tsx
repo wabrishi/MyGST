@@ -9,7 +9,7 @@ const POINTS = [
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="grid min-h-screen flex-1 lg:grid-cols-[1fr_1.1fr]">
+    <main className="grid min-h-screen flex-1 lg:grid-cols-[minmax(0,1fr)_1.1fr]">
       {/* Brand panel */}
       <section className="relative hidden overflow-hidden bg-[#1e1b4b] p-12 text-white lg:flex lg:flex-col">
         <div

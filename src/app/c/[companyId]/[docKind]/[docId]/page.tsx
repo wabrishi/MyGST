@@ -13,6 +13,14 @@ import { requireCompany } from "@/lib/tenant";
 import { PluginDocumentPanel, toSummary } from "../../plugin-slots";
 import { DocActions } from "./doc-actions";
 
+export async function generateMetadata({ params }: PageProps<"/c/[companyId]/[docKind]/[docId]">) {
+  const { companyId, docKind, docId } = await params;
+  if (!isDocKind(docKind)) return { title: "Document" };
+  const ctx = await requireCompany(companyId).catch(() => null);
+  const doc = ctx ? await db.document.findFirst({ where: { id: docId, companyId: ctx.companyId }, select: { number: true } }) : null;
+  return { title: `${DOC_KINDS[docKind].singular}${doc ? ` ${doc.number}` : ""}` };
+}
+
 export default async function DocViewPage({ params }: PageProps<"/c/[companyId]/[docKind]/[docId]">) {
   const { companyId, docKind, docId } = await params;
   if (!isDocKind(docKind)) notFound();
@@ -82,7 +90,7 @@ export default async function DocViewPage({ params }: PageProps<"/c/[companyId]/
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <Card className="overflow-hidden">
           <iframe src={`${base}/${docKind}/${doc.id}/pdf`} className="h-[80vh] w-full" title="Document preview" />
         </Card>

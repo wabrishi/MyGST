@@ -111,3 +111,19 @@ export const canSee = (ctx: PluginContext, lead: Pick<Lead, "ownerId">) => ctx.c
 
 /** Filter for the leads a user may see. */
 export const visibleWhere = (ctx: PluginContext) => (ctx.can("leads.viewAll") || !ctx.user ? {} : { ownerId: ctx.user.id });
+
+// GSTIN check (plugins can only import the SDK, so this mirrors MyGSTBook's party-form rule).
+const GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const GST_STATES = new Set("01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 26 27 29 30 31 32 33 34 35 36 37 38 97".split(" "));
+
+/** Format, state code and check digit of a 15-character GSTIN. */
+export function isValidGstin(value: string): boolean {
+  const g = value.trim().toUpperCase();
+  if (!/^[0-9]{2}[A-Z0-9]{13}$/.test(g) || !GST_STATES.has(g.slice(0, 2))) return false;
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const product = GSTIN_CHARS.indexOf(g[i]) * (i % 2 ? 2 : 1);
+    sum += Math.floor(product / 36) + (product % 36);
+  }
+  return GSTIN_CHARS[(36 - (sum % 36)) % 36] === g[14];
+}

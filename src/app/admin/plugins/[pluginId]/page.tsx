@@ -80,7 +80,7 @@ export default async function AdminPluginPage({ params, searchParams }: PageProp
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
           {!installed && manifest && plugin.status !== "MISSING" && (
             <Card className="p-5">

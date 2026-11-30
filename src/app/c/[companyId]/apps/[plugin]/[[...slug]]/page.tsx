@@ -6,7 +6,14 @@ import { activeEntries, contextFor } from "@/lib/plugins/runner";
 import { canOpenPage, externalFrameUrl } from "@/lib/plugins/ui";
 import { requireCompany } from "@/lib/tenant";
 
-export const metadata = { title: "App" };
+/** The plugin page's own title (e.g. "Leads"), falling back to the plugin's name. */
+export async function generateMetadata({ params }: PageProps<"/c/[companyId]/apps/[plugin]/[[...slug]]">) {
+  const { companyId, plugin, slug = [] } = await params;
+  const ctx = await requireCompany(companyId).catch(() => null);
+  const entry = ctx ? (await activeEntries(ctx.companyId).catch(() => [])).find((e) => e.plugin.id === plugin) : null;
+  const page = entry && (slug[0] ? entry.manifest.pages.find((p) => p.slug === slug[0]) : entry.manifest.pages[0]);
+  return { title: page?.title ?? entry?.manifest.name ?? "App" };
+}
 
 /**
  * A plugin page: /c/<company>/apps/<plugin>/<slug>/<...path>

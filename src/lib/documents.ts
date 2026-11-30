@@ -25,7 +25,7 @@ export const lineSchema = z.object({
   hsnSac: z
     .string()
     .trim()
-    .refine((s) => s === "" || /^[0-9]{4,8}$/.test(s), "HSN/SAC must be 4–8 digits")
+    .refine((s) => s === "" || /^([0-9]{4}|[0-9]{6}|[0-9]{8})$/.test(s), "HSN/SAC must be 4, 6 or 8 digits")
     .default(""),
   unit: trimmed(10).default("NOS"),
   qty: z.coerce.number().positive("Qty must be more than 0").max(1e9),

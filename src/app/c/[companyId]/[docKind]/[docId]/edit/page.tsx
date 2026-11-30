@@ -7,6 +7,11 @@ import { requireCompanyPage } from "@/lib/tenant";
 import { DocForm } from "../../doc-form";
 import { loadFormMasters } from "../../form-data";
 
+export async function generateMetadata({ params }: PageProps<"/c/[companyId]/[docKind]/[docId]/edit">) {
+  const { docKind } = await params;
+  return { title: isDocKind(docKind) ? `Edit ${DOC_KINDS[docKind].singular.toLowerCase()}` : "Edit document" };
+}
+
 export default async function EditDocPage({ params }: PageProps<"/c/[companyId]/[docKind]/[docId]/edit">) {
   const { companyId, docKind, docId } = await params;
   if (!isDocKind(docKind)) notFound();

@@ -25,6 +25,15 @@ export async function saveParty(
       const updated = await db.party.updateMany({ where: { id, companyId: ctx.companyId }, data: row });
       if (updated.count !== 1) throw new UserError("Party not found");
       partyId = id;
+      // A supplier's GSTIN added later: their invoices carried it all along, so purchase bills saved without
+      // it get it now (otherwise their ITC is left out of GSTR-3B). Closed periods stay as they are.
+      if (data.gstin) {
+        const { lockedUntil } = await db.company.findUniqueOrThrow({ where: { id: ctx.companyId }, select: { lockedUntil: true } });
+        await db.purchaseBill.updateMany({
+          where: { companyId: ctx.companyId, partyId: id, partyGstin: "", ...(lockedUntil && { billDate: { gt: lockedUntil } }) },
+          data: { partyGstin: data.gstin },
+        });
+      }
     } else {
       partyId = (await db.party.create({ data: { ...row, companyId: ctx.companyId } })).id;
     }

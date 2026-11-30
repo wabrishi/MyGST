@@ -83,7 +83,7 @@ describe("Lead Manager: the plugin", () => {
       parties: { upsert: async (b: unknown) => (upserts.push(b), { id: "party1", created: true }) },
       documents: { createQuotation: async (b: unknown) => (quotes.push(b), { id: "q1", number: "QT/26-27/0001", url: "", total: 1180 }) },
     });
-    await p.runAction("createLead", { name: "Meera", company: "Blue Ltd", gstin: "29ABCDE1234F1Z5" }, ctx);
+    await p.runAction("createLead", { name: "Meera", company: "Blue Ltd", gstin: "29ABCDE1234F1ZW" }, ctx);
     const [lead] = await ctx.db.collection<Lead>("leads").find();
 
     expect((await p.runAction("convertLead", { id: lead.id }, ctx)).message).toBe("Customer created");

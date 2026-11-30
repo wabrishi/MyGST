@@ -4,6 +4,7 @@ import {
   canSee,
   isClosed,
   isoOrEmpty,
+  isValidGstin,
   leadRef,
   LOST,
   neighbourStage,
@@ -54,6 +55,8 @@ function readLeadForm(ctx: PluginContext, form: FormData) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new PluginError("That email address doesn't look right");
   const value = Number(text(form, "value", 20) || 0);
   if (!Number.isFinite(value) || value < 0) throw new PluginError("Deal value must be a positive number");
+  const gstin = text(form, "gstin", 20).toUpperCase().replace(/\s+/g, "");
+  if (gstin && !isValidGstin(gstin)) throw new PluginError("That GSTIN isn't valid. Check it, or leave it empty.");
   const sources = parseList(ctx.settings.sources, DEFAULT_SOURCES);
   const source = text(form, "source", 40);
   return {
@@ -61,7 +64,7 @@ function readLeadForm(ctx: PluginContext, form: FormData) {
     company: text(form, "company", 120),
     phone: text(form, "phone", 30),
     email,
-    gstin: text(form, "gstin", 15).toUpperCase(),
+    gstin,
     source: sources.includes(source) ? source : "",
     value: Math.round(value * 100) / 100,
     notes: text(form, "notes", 2000),
@@ -157,6 +160,8 @@ export async function completeFollowUp(form: FormData, ctx: PluginContext): Prom
 export async function convertLead(form: FormData, ctx: PluginContext): Promise<FormActionResult> {
   const lead = await visibleLead(ctx, text(form, "id", 64));
   if (lead.partyId) return { message: "Already a customer" };
+  // Leads saved before the GSTIN check: say so plainly instead of failing on the customer's GSTIN.
+  if (lead.gstin && !isValidGstin(lead.gstin)) throw new PluginError(`The lead's GSTIN "${lead.gstin}" isn't valid. Edit the lead to correct it (or clear it), then convert.`);
   const company = await ctx.data.company();
   const state = /^\d{2}/.test(lead.gstin) ? lead.gstin.slice(0, 2) : company.stateCode;
   const { id: partyId, created } = await ctx.data.parties.upsert({

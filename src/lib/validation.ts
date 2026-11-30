@@ -102,7 +102,7 @@ export const productSchema = z.object({
   hsnSac: z
     .string()
     .trim()
-    .refine((s) => s === "" || /^[0-9]{4,8}$/.test(s), "HSN/SAC must be 4–8 digits")
+    .refine((s) => s === "" || /^([0-9]{4}|[0-9]{6}|[0-9]{8})$/.test(s), "HSN/SAC must be 4, 6 or 8 digits")
     .default(""),
   isService: z.coerce.boolean().default(false),
   unit: trimmed(10).min(1).default("NOS"),

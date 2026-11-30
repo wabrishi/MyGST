@@ -108,4 +108,5 @@ const INR = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFr
 
 /** 12345678 paise -> "1,23,456.78" */
 export const formatPaise = (paise: number) => INR.format(paise / 100);
-export const formatINR = (paise: number) => "₹" + INR.format(paise / 100);
+/** "₹1,23,456.78"; negatives as "−₹4,000.00" (minus sign before the rupee symbol). */
+export const formatINR = (paise: number) => (paise < 0 ? "−₹" : "₹") + INR.format(Math.abs(paise) / 100);

@@ -81,6 +81,33 @@ export function PaymentForm({
   const amountP = toPaise(Number(amount) || 0);
   const advance = amountP - allocated;
 
+  /**
+   * The amount changed: allocations follow it. Lowered → trimmed from the newest allocation back so they
+   * never exceed the payment; raised → a single allocation (e.g. from an invoice's "Record payment") grows
+   * up to that document's balance.
+   */
+  function changeAmount(value: string) {
+    setAmount(value);
+    const total = toPaise(Number(value) || 0);
+    const entries = items.map((i) => [i, toPaise(Number(alloc[i.id]) || 0)] as const).filter(([, v]) => v > 0);
+    if (!entries.length) return;
+    const sum = entries.reduce((t, [, v]) => t + v, 0);
+    if (sum > total) {
+      let excess = sum - total;
+      const next = { ...alloc };
+      for (const [i, v] of [...entries].reverse()) {
+        if (excess <= 0) break;
+        const cut = Math.min(v, excess);
+        next[i.id] = v - cut > 0 ? ((v - cut) / 100).toFixed(2) : "";
+        excess -= cut;
+      }
+      setAlloc(next);
+    } else if (entries.length === 1 && sum < total) {
+      const [i] = entries[0];
+      setAlloc({ ...alloc, [i.id]: (Math.min(total, i.balance) / 100).toFixed(2) });
+    }
+  }
+
   /** Fill allocations oldest-first up to the payment amount. */
   function autoAllocate() {
     let left = amountP;
@@ -161,7 +188,7 @@ export function PaymentForm({
           <Input type="date" name="date" defaultValue={initial.date || today} required />
         </Field>
         <Field label="Amount (₹)" required error={fe.amount}>
-          <Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => changeAmount(e.target.value)} required />
         </Field>
         <Field label="Mode">
           <Select name="mode" defaultValue={MODES.some(([v]) => v === initial.mode) ? initial.mode : "BANK"}>

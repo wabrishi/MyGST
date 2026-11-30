@@ -10,6 +10,11 @@ import { requireCompanyPage } from "@/lib/tenant";
 import { DocForm, type DocFormInitial } from "../doc-form";
 import { loadFormMasters } from "../form-data";
 
+export async function generateMetadata({ params }: PageProps<"/c/[companyId]/[docKind]/new">) {
+  const { docKind } = await params;
+  return { title: isDocKind(docKind) ? `New ${DOC_KINDS[docKind].singular.toLowerCase()}` : "New document" };
+}
+
 export default async function NewDocPage({ params, searchParams }: PageProps<"/c/[companyId]/[docKind]/new">) {
   const { companyId, docKind } = await params;
   if (!isDocKind(docKind)) notFound();

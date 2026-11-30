@@ -214,7 +214,7 @@ export function DocForm({
 
       <LineItemsTable lines={lines} setLines={setLines} products={products} taxable={computed.map((c) => c.taxable)} fieldErrors={fe} />
 
-      <div className="grid gap-4 md:grid-cols-[1fr_320px]">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-4">
           <Field label="Notes (printed on document)">
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} maxLength={2000} />

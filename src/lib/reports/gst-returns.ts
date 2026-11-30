@@ -3,6 +3,7 @@ import { db } from "../db";
 import { isoOf } from "../documents";
 import { toPaise } from "../gst/calc";
 import { stateName } from "../gst/states";
+import { uqcFor } from "../gst/uqc";
 import { gstDate, rs, type Col } from "./csv";
 
 /** B2CL threshold: inter-state supply to unregistered person with invoice value above ₹1,00,000 (from Aug 2024). */
@@ -123,9 +124,10 @@ export async function gstr1(companyId: string, from: string, to: string) {
     const type = registered ? "B2B" : "B2C";
     for (const i of d.items) {
       const rate = i.gstRate.toNumber();
-      const key = `${type}|${i.hsnSac}|${i.unit}|${rate}`;
-      const row = hsnMap.get(key) ?? { type, hsn: i.hsnSac, description: i.description, uqc: i.unit, qty: 0, value: 0, rate, taxable: 0, igst: 0, cgst: 0, sgst: 0 };
-      row.qty += sign * i.qty.toNumber();
+      const uqc = uqcFor(i.hsnSac, i.unit);
+      const key = `${type}|${i.hsnSac}|${uqc}|${rate}`;
+      const row = hsnMap.get(key) ?? { type, hsn: i.hsnSac, description: i.description, uqc, qty: 0, value: 0, rate, taxable: 0, igst: 0, cgst: 0, sgst: 0 };
+      if (uqc !== "NA") row.qty += sign * i.qty.toNumber(); // services are reported without quantity
       row.value += sign * P(i.total);
       row.taxable += sign * P(i.taxable);
       row.igst += sign * P(i.igst);
@@ -312,15 +314,20 @@ export async function gstr3b(companyId: string, from: string, to: string) {
   const inwardRcm = zero(); // 3.1(d) inward supplies liable to reverse charge
   const itcEligible = zero(); // 4(A)(5) all other ITC (+ 4(A)(3) for RCM)
   const itcIneligible = zero(); // 4(D) ineligible
+  // Marked eligible, but the supplier has no GSTIN on the bill: not claimable, shown as a warning instead of vanishing.
+  const itcNoGstin = { ...zero(), bills: [] as Array<{ id: string; number: string; party: string }> };
   for (const b of bills) {
+    const missingGstin = b.itcType !== "INELIGIBLE" && !b.partyGstin && !b.reverseCharge;
     for (const i of b.items) {
       if (b.reverseCharge) addTo(inwardRcm, i);
       if (b.itcType === "INELIGIBLE") addTo(itcIneligible, i);
-      else if (b.partyGstin || b.reverseCharge) addTo(itcEligible, i);
+      else if (missingGstin) addTo(itcNoGstin, i);
+      else addTo(itcEligible, i);
     }
+    if (missingGstin && b.items.some((i) => i.gstRate.toNumber() > 0)) itcNoGstin.bills.push({ id: b.id, number: b.billNumber, party: b.partyName });
   }
 
   const liability = { igst: outward.igst + inwardRcm.igst, cgst: outward.cgst + inwardRcm.cgst, sgst: outward.sgst + inwardRcm.sgst };
   const net = { igst: liability.igst - itcEligible.igst, cgst: liability.cgst - itcEligible.cgst, sgst: liability.sgst - itcEligible.sgst };
-  return { outward, nilExempt, outwardRcm, inwardRcm, itcEligible, itcIneligible, liability, net };
+  return { outward, nilExempt, outwardRcm, inwardRcm, itcEligible, itcIneligible, itcNoGstin, liability, net };
 }

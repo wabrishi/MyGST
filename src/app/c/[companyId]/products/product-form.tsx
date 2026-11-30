@@ -36,10 +36,10 @@ export function ProductForm({
       <Field label="Name" required error={fe.name} className="sm:col-span-2">
         <Input name="name" defaultValue={initial?.name} required autoFocus maxLength={200} />
       </Field>
-      <Field label="HSN / SAC code" error={fe.hsnSac} hint="4–8 digits. Mandatory on invoices for turnover above ₹5 Cr (6 digits) / ₹1.5 Cr (4 digits).">
+      <Field label="HSN / SAC code" error={fe.hsnSac} hint="4, 6 or 8 digits. Mandatory on invoices for turnover above ₹5 Cr (6 digits) / ₹1.5 Cr (4 digits).">
         <Input name="hsnSac" defaultValue={initial?.hsnSac} inputMode="numeric" maxLength={8} />
       </Field>
-      <Field label="Unit (UQC)" error={fe.unit}>
+      <Field label="Unit (UQC)" error={fe.unit} hint="Pick a GST unit code from the list. GSTR-1 reports services (SAC 99…) as NA and other units as OTH.">
         <Input name="unit" defaultValue={initial?.unit ?? "NOS"} list="units" maxLength={10} className="uppercase" />
         <datalist id="units">
           {UNITS.map((u) => (

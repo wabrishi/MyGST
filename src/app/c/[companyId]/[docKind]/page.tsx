@@ -16,6 +16,11 @@ import { formatINR, toPaise } from "@/lib/gst/calc";
 import { can } from "@/lib/permissions";
 import { requireCompany } from "@/lib/tenant";
 
+export async function generateMetadata({ params }: PageProps<"/c/[companyId]/[docKind]">) {
+  const { docKind } = await params;
+  return { title: isDocKind(docKind) ? DOC_KINDS[docKind].title : "Documents" };
+}
+
 export default async function DocListPage({ params, searchParams }: PageProps<"/c/[companyId]/[docKind]">) {
   const { companyId, docKind } = await params;
   if (!isDocKind(docKind)) notFound();

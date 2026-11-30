@@ -68,7 +68,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card className="p-4 text-sm">
             <h2 className="mb-2 font-semibold">Company</h2>

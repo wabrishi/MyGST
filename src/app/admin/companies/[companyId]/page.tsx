@@ -60,7 +60,7 @@ export default async function AdminCompanyPage({ params }: PageProps<"/admin/com
         actions={manage && <SuspendButton companyId={c.id} suspended={!!c.suspendedAt} />}
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-4">
           <Card>
             <h2 className="p-3 font-semibold">Users</h2>
