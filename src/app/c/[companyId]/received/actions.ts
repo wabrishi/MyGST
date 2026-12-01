@@ -5,7 +5,7 @@ import { ok, run, UserError, type ActionResult } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db, runTx } from "@/lib/db";
 import { formatINR } from "@/lib/gst/calc";
-import { ACCEPT_AS, acceptShare, counterpartyFor, loadReceived, matchCandidates } from "@/lib/sharing";
+import { ACCEPT_AS, acceptShare, counterpartyFor, loadReceived, matchCandidates, scheduleShareNotice } from "@/lib/sharing";
 import { requireCompany } from "@/lib/tenant";
 import { canActOn } from "./access";
 
@@ -51,6 +51,7 @@ export async function rejectShare(companyId: string, shareId: string, reason: st
     if (share.status === "ACCEPTED") throw new UserError("It's already in your books; cancel your own entry instead");
     await db.sharedDocument.update({ where: { id: share.id }, data: { status: "REJECTED", rejectReason: reason.trim().slice(0, 300) || null, actedAt: new Date(), actedBy: ctx.user.id } });
     await audit(ctx, "reject", "shared_document", share.id, { from: share.fromCompanyId, number: share.number });
+    scheduleShareNotice(share.id, "rejected");
     refresh(ctx.companyId);
     return ok(undefined, "Rejected. The sender can see this.");
   });
@@ -86,6 +87,7 @@ export async function markRecorded(companyId: string, shareId: string): Promise<
     const { ctx, share } = await actable(companyId, shareId);
     await db.sharedDocument.update({ where: { id: share.id }, data: { status: "ACCEPTED", actedAt: new Date(), actedBy: ctx.user.id, updatedBySender: false } });
     await audit(ctx, "acknowledge", "shared_document", share.id, { from: share.fromCompanyId, number: share.number });
+    scheduleShareNotice(share.id, "accepted");
     refresh(ctx.companyId);
     return ok(undefined, "Marked as recorded");
   });

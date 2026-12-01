@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Logo } from "@/components/brand";
+import { NotificationBell } from "@/components/notification-bell";
 import { Avatar } from "@/components/ui";
 import { hasAdminAccess } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -7,6 +8,7 @@ import { availableFys, getSelectedFy } from "@/lib/fy-context";
 import { financialYear, todayIST } from "@/lib/gst/fy";
 import { can, roleNames } from "@/lib/permissions";
 import { getNavLayout } from "@/lib/nav-store";
+import { latestNotifications, unreadCount } from "@/lib/notify";
 import { unreadReceivedCount } from "@/lib/sharing";
 import { visibleKinds } from "./received/access";
 import { pluginNav } from "@/lib/plugins/ui";
@@ -24,7 +26,13 @@ export default async function CompanyLayout({ children, params }: LayoutProps<"/
     getSelectedFy(ctx.companyId),
     db.company.findUniqueOrThrow({ where: { id: ctx.companyId }, select: { lockedUntil: true } }),
   ]);
-  const [apps, navLayout, received] = await Promise.all([pluginNav(ctx).catch(() => []), getNavLayout(), unreadReceivedCount(ctx.companyId, visibleKinds(ctx))]);
+  const [apps, navLayout, received, bellUnread, bellItems] = await Promise.all([
+    pluginNav(ctx).catch(() => []),
+    getNavLayout(),
+    unreadReceivedCount(ctx.companyId, visibleKinds(ctx)),
+    unreadCount(ctx.user.id, ctx.companyId),
+    latestNotifications(ctx.user.id, ctx.companyId),
+  ]);
   const badges = { received };
   const lockedUntil = company.lockedUntil?.toISOString().slice(0, 10) ?? null;
   if (!fys.includes(selectedFy)) fys.unshift(selectedFy);
@@ -66,6 +74,7 @@ export default async function CompanyLayout({ children, params }: LayoutProps<"/
           <div className="ml-auto flex items-center gap-2">
             <FySwitcher companyId={companyId} fys={fys} selected={selectedFy} lockedUntil={lockedUntil} />
             <AddNewMenu companyId={companyId} perms={perms} />
+            <NotificationBell companyId={ctx.companyId} initialUnread={bellUnread} initialItems={bellItems} allHref={`/c/${companyId}/notifications`} />
             <UserMenu
               name={ctx.user.name}
               email={ctx.user.email}

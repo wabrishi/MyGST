@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bell,
   Blocks,
   Building2,
   Cloud,
@@ -43,6 +44,7 @@ const GROUPS: Array<{ title?: string; hrefs: string[] }> = [
   {
     title: "Platform",
     hrefs: [
+      "/admin/notifications",
       "/admin/plugins",
       "/admin/system",
       "/admin/backups",
@@ -60,6 +62,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/website": Globe,
   "/admin/emails": Mail,
   "/admin/menu": ListTree,
+  "/admin/notifications": Bell,
   "/admin/plugins": Blocks,
   "/admin/system": Server,
   "/admin/backups": Cloud,

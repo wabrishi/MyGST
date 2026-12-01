@@ -20,7 +20,11 @@ export type TemplateKey =
   | "po_email"
   | "contact_notification"
   | "party_invite"
-  | "document_received";
+  | "document_received"
+  | "share_status"
+  | "overdue_digest"
+  | "gst_due"
+  | "announcement";
 
 export interface TemplateDef {
   key: TemplateKey;
@@ -231,6 +235,98 @@ ${fallback("url")}`,
 <a class="btn" href="{{url}}">Review document</a>
 <p class="muted">{{#if attached}}The PDF is attached. {{/if}}Nothing is added to your books until you review and accept it.</p>
 ${fallback("url")}`,
+  },
+  {
+    key: "share_status",
+    label: "Your document was accepted, rejected or withdrawn",
+    description: "Notification email: the other business accepted or rejected a document or payment you sent, or the sender withdrew one you received. Switch it on or off in Admin → Notifications.",
+    vars: {
+      ...brandVar,
+      name: { help: "Recipient's name", sample: "Asha Rao" },
+      fromCompany: { help: "The other business", sample: "Blue Ocean Pvt Ltd" },
+      action: { help: "accepted / confirmed / rejected / withdrew", sample: "rejected" },
+      docType: { help: "invoice, payment, purchase order…", sample: "invoice" },
+      number: { help: "Document number", sample: "INV/26-27/0042" },
+      total: { help: "Amount", sample: "₹6,667.00" },
+      reason: { help: "Reason given when rejected (may be empty)", sample: "Rate doesn't match the PO" },
+      url: { help: "Link to the document", sample: "https://example.com/c/…/invoices/…" },
+    },
+    subject: "{{fromCompany}} {{action}} {{docType}} {{number}}",
+    body: `<h1>Update on {{docType}} {{number}}</h1>
+<p>Hi {{name}},</p>
+<p><b>{{fromCompany}}</b> {{action}} {{docType}} {{number}}.</p>
+<table class="summary">
+<tr><td>Business</td><td>{{fromCompany}}</td></tr>
+<tr><td>Document</td><td>{{docType}} {{number}}</td></tr>
+<tr class="total"><td>Amount</td><td>{{total}}</td></tr>
+</table>
+{{#if reason}}<blockquote>{{reason}}</blockquote>{{/if}}
+<a class="btn" href="{{url}}">Open in {{brand}}</a>
+${fallback("url")}`,
+  },
+  {
+    key: "overdue_digest",
+    label: "Invoices became overdue",
+    description: "Notification email, daily: invoices that passed their due date yesterday. Switch it on or off in Admin → Notifications.",
+    vars: {
+      ...brandVar,
+      name: { help: "Recipient's name", sample: "Asha Rao" },
+      companyName: { help: "Company", sample: "Sharma Traders" },
+      count: { help: "Number of invoices", sample: "3" },
+      amount: { help: "Total balance", sample: "₹42,000.00" },
+      list: { help: "Invoice numbers and parties", sample: "INV/26-27/0040 (Blue Ocean), INV/26-27/0041 (Ravi Stores)" },
+      url: { help: "Link to the outstanding report", sample: "https://example.com/c/…/reports/outstanding" },
+    },
+    subject: "{{count}} invoice(s) became overdue: {{amount}}",
+    body: `<h1>Invoices became overdue</h1>
+<p>Hi {{name}},</p>
+<p>These invoices of <b>{{companyName}}</b> passed their due date yesterday and still have a balance:</p>
+<p>{{list}}</p>
+<table class="summary">
+<tr><td>Invoices</td><td>{{count}}</td></tr>
+<tr class="total"><td>Balance</td><td>{{amount}}</td></tr>
+</table>
+<a class="btn" href="{{url}}">See who owes you</a>
+${fallback("url")}`,
+  },
+  {
+    key: "gst_due",
+    label: "GST return due",
+    description: "Notification email: GSTR-1 and GSTR-3B reminders, three days before and on the due date. Switch it on or off in Admin → Notifications.",
+    vars: {
+      ...brandVar,
+      name: { help: "Recipient's name", sample: "Asha Rao" },
+      companyName: { help: "Company", sample: "Sharma Traders" },
+      returnName: { help: "GSTR-1 or GSTR-3B", sample: "GSTR-1" },
+      period: { help: "Return period", sample: "November 2026" },
+      dueDate: { help: "Due date", sample: "11 Dec 2026" },
+      when: { help: "\"today\" or \"in 3 days\"", sample: "in 3 days" },
+      url: { help: "Link to the return in Reports", sample: "https://example.com/c/…/reports/gstr1" },
+    },
+    subject: "{{returnName}} for {{period}} is due {{when}}",
+    body: `<h1>{{returnName}} is due {{when}}</h1>
+<p>Hi {{name}},</p>
+<p>{{returnName}} of <b>{{companyName}}</b> for {{period}} must be filed by <b>{{dueDate}}</b>. The return data is ready in {{brand}}.</p>
+<a class="btn" href="{{url}}">Open {{returnName}}</a>
+<p class="muted">Late filing attracts a late fee and interest on tax due.</p>
+${fallback("url")}`,
+  },
+  {
+    key: "announcement",
+    label: "Announcement",
+    description: "Sent when a platform admin sends an announcement by email from Admin → Notifications.",
+    vars: {
+      ...brandVar,
+      name: { help: "Recipient's name", sample: "Asha Rao" },
+      title: { help: "Announcement title", sample: "Scheduled maintenance" },
+      message: { help: "Message", sample: "MyGSTBook will be unavailable on Sunday from 2 to 3 AM." },
+      url: { help: "Optional link", sample: "https://example.com/" },
+    },
+    subject: "{{title}}",
+    body: `<h1>{{title}}</h1>
+<p>Hi {{name}},</p>
+<p>{{message}}</p>
+{{#if url}}<a class="btn" href="{{url}}">Learn more</a>{{/if}}`,
   },
 ];
 

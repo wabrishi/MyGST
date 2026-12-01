@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { CenteredShell } from "@/components/centered-shell";
 import { redirect } from "next/navigation";
+import { NotificationBell } from "@/components/notification-bell";
 import { Alert, Badge, ButtonLink, Card } from "@/components/ui";
 import { hasAdminAccess } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
+import { latestNotifications, unreadCount } from "@/lib/notify";
 import { roleNames } from "@/lib/permissions";
 import { listUserCompanies } from "@/lib/tenant";
 
@@ -22,13 +24,18 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
     if (companies.length === 1 && active.length === 1) redirect(`/c/${active[0].company.id}/dashboard`);
   }
 
+  const [bellUnread, bellItems] = await Promise.all([unreadCount(user.id, null), latestNotifications(user.id, null)]);
+
   return (
     <CenteredShell>
       <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Your company</h1>
-        <Link href="/account" className="text-sm font-medium text-primary hover:underline">
-          My profile
-        </Link>
+        <div className="flex items-center gap-3">
+          <NotificationBell companyId={null} initialUnread={bellUnread} initialItems={bellItems} />
+          <Link href="/account" className="text-sm font-medium text-primary hover:underline">
+            My profile
+          </Link>
+        </div>
       </div>
       {sp.suspended && (
         <div className="mb-4">

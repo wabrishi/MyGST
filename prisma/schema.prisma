@@ -26,6 +26,8 @@ model User {
   accounts      Account[]
   memberships   Membership[]
   platformRoles PlatformRoleAssignment[]
+  notifications Notification[]
+  notificationPrefs NotificationPref[]
 
   @@map("user")
 }
@@ -1039,4 +1041,86 @@ model SharedDocument {
   @@unique([fromCompanyId, kind, sourceId])
   @@index([toCompanyId, status, receivedAt])
   @@map("shared_document")
+}
+
+enum NotificationEmailStatus {
+  NONE
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+/// One notification for one user (src/lib/notify.ts). Shown in the bell when inApp; emailed when emailStatus isn't NONE.
+model Notification {
+  id            String                  @id @default(cuid())
+  userId        String
+  companyId     String?
+  type          String                  @db.VarChar(40)
+  title         String                  @db.VarChar(200)
+  body          String                  @db.Text
+  url           String?                 @db.VarChar(500)
+  /// Variables for the email template (and the share id for attachments).
+  vars          Json?
+  inApp         Boolean                 @default(true)
+  readAt        DateTime?
+  emailStatus   NotificationEmailStatus @default(NONE)
+  emailError    String?                 @db.VarChar(300)
+  emailAttempts Int                     @default(0)
+  emailAt       DateTime?
+  broadcastId   String?
+  createdAt     DateTime                @default(now())
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, inApp, readAt, createdAt])
+  @@index([emailStatus, createdAt])
+  @@index([createdAt])
+  @@index([broadcastId])
+  @@map("notification")
+}
+
+/// Super admin settings per notification type (no row: the defaults in notification-types.ts).
+model NotificationSetting {
+  type          String   @id @db.VarChar(40)
+  inApp         Boolean
+  email         Boolean
+  /// OWNERS or ACCESS (members whose roles grant the type's permission).
+  audience      String   @db.VarChar(10)
+  userCanMute   Boolean
+  titleOverride String?  @db.VarChar(200)
+  bodyOverride  String?  @db.Text
+  updatedBy     String?
+  updatedAt     DateTime @updatedAt
+
+  @@map("notification_setting")
+}
+
+/// A user's own choice for a type (only used when the super admin lets users turn it off).
+model NotificationPref {
+  userId String
+  type   String  @db.VarChar(40)
+  inApp  Boolean
+  email  Boolean
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type])
+  @@map("notification_pref")
+}
+
+/// An announcement sent by a platform admin.
+model NotificationBroadcast {
+  id         String   @id @default(cuid())
+  title      String   @db.VarChar(200)
+  body       String   @db.Text
+  url        String?  @db.VarChar(500)
+  /// { kind: "ALL_USERS" | "OWNERS" | "COMPANY" | "USER", companyId?, userId? }
+  audience   Json
+  inApp      Boolean
+  email      Boolean
+  sentBy     String
+  recipients Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("notification_broadcast")
 }

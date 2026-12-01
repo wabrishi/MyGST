@@ -37,6 +37,7 @@ export const ADMIN_PERMISSION_GROUPS = [
   {
     label: "Platform",
     items: [
+      ["notifications.manage", "Control notifications (in-app and email) and send announcements"],
       ["backups.manage", "Platform backups"],
       ["audit.view", "Read the audit log"],
       ["system.view", "See system health"],
@@ -83,4 +84,5 @@ export const ADMIN_PAGES: ReadonlyArray<{ href: string; label: string; perm: Adm
   { href: "/admin/menu", label: "Menu", perm: "menu.manage" },
   { href: "/admin/roles", label: "Roles", perm: "roles.manage" },
   { href: "/admin/backups", label: "Backups", perm: "backups.manage" },
+  { href: "/admin/notifications", label: "Notifications", perm: "notifications.manage" },
 ];

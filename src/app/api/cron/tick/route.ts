@@ -1,7 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { deliverPending } from "@/lib/events/outbox";
+import { deliverNotificationEmails, pruneNotifications } from "@/lib/notify";
 import { runDueJobs } from "@/lib/plugins/jobs";
+import { runDailyReminders } from "@/lib/reminders";
 
 /**
  * Event dispatcher (ARCHITECTURE.md §5). Call every minute from a Hostinger Cron Job:
@@ -22,13 +24,23 @@ async function handle(request: Request) {
     console.error("[plugins] jobs:", e.message);
     return { ran: 0, failed: 0, more: false };
   });
+  // Notifications: daily reminders (once a day, after 8 AM IST), then queued emails (retries included).
+  const reminders = await runDailyReminders().catch((e: Error) => {
+    console.error("[reminders]:", e.message);
+    return { ran: false, notified: 0 };
+  });
+  const emails = await deliverNotificationEmails(100).catch((e: Error) => {
+    console.error("[notify] emails:", e.message);
+    return { sent: 0, failed: 0 };
+  });
+  const notificationsPruned = await pruneNotifications().catch(() => 0);
   // Housekeeping (cheap, indexed): plugin logs older than 30 days.
   const pruned = await db.pluginLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 30 * 864e5) } } }).catch(() => ({ count: 0 }));
   // Shown on Admin → System ("cron last ran").
   await db.systemState
     .upsert({ where: { key: "cron.lastTick" }, create: { key: "cron.lastTick", value: { at: new Date().toISOString(), events } }, update: { value: { at: new Date().toISOString(), events } } })
     .catch(() => {});
-  return Response.json({ events, jobs, pluginLogsPruned: pruned.count });
+  return Response.json({ events, jobs, reminders, emails, notificationsPruned, pluginLogsPruned: pruned.count });
 }
 
 export const GET = handle;
