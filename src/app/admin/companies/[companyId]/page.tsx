@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, PageHeader, Table, Td, Th } from "@/components/ui";
 import { adminCan, requireAdmin } from "@/lib/admin";
+import { fmtDate } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { stateName } from "@/lib/gst/states";
 import { roleNames } from "@/lib/permissions";
 import { STATE_LABEL, companyPluginState } from "@/lib/plugins/access";
+import { effectivePlan, PLAN_LABEL } from "@/lib/plans";
 import { setupStatus } from "@/lib/setup";
 import { CompanyAccessToggle } from "../../plugins/plugins-client";
 import { AdminInviteForm, SuspendButton } from "./admin-company-client";
@@ -32,6 +34,10 @@ export default async function AdminCompanyPage({ params }: PageProps<"/admin/com
       createdVia: true,
       setupCompletedAt: true,
       suspendedAt: true,
+      plan: true,
+      planCycle: true,
+      planEndsAt: true,
+      trialEndsAt: true,
       memberships: { orderBy: { createdAt: "asc" }, select: { id: true, createdAt: true, user: { select: { id: true, name: true, email: true } }, roles: { select: { role: { select: { name: true } } } } } },
       invitations: { where: { acceptedAt: null }, orderBy: { createdAt: "desc" }, select: { id: true, email: true, roleIds: true, expiresAt: true } },
       _count: { select: { documents: true, purchases: true, payments: true, parties: true, products: true } },
@@ -118,6 +124,24 @@ export default async function AdminCompanyPage({ params }: PageProps<"/admin/com
         </div>
 
         <div className="flex flex-col gap-4">
+          <Card className="p-4 text-sm">
+            <h2 className="mb-2 font-semibold">Plan</h2>
+            {(() => {
+              const e = effectivePlan(c);
+              return (
+                <p>
+                  <b>{PLAN_LABEL[e.kind]}</b>
+                  {e.endsAt ? ` until ${fmtDate(e.endsAt)}` : e.kind === "FREE" ? " (50 invoices a month)" : ""}
+                  {e.kind === "BUSINESS" && c.planCycle ? `, ${c.planCycle.toLowerCase()}` : ""}
+                </p>
+              );
+            })()}
+            {adminCan(admin, "subscriptions.manage") && (
+              <Link href={`/admin/subscriptions?tab=companies&q=${encodeURIComponent(c.gstin || c.legalName)}`} className="mt-2 inline-block text-xs text-primary hover:underline">
+                Change plan or give a plugin →
+              </Link>
+            )}
+          </Card>
           <Card className="p-4">
             <h2 className="mb-2 font-semibold">
               Setup progress <span className="text-sm font-normal text-muted">({status.percent}%)</span>

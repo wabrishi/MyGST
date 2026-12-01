@@ -3,6 +3,7 @@ import { db } from "./db";
 import { formatINR } from "./gst/calc";
 import { todayIST } from "./gst/fy";
 import { dayBefore, gstDueReminders } from "./notification-types";
+import { planExpiryReminders } from "./billing";
 import { notify } from "./notify";
 import { openReceivables } from "./payments";
 
@@ -41,6 +42,10 @@ export async function runDailyReminders(now = new Date()) {
       console.error(`[reminders] company ${c.id}:`, (e as Error).message);
     }
   }
+  notified += await planExpiryReminders(now).catch((e: Error) => {
+    console.error("[reminders] plan expiry:", e.message);
+    return 0;
+  });
   return { ran: true, notified };
 }
 

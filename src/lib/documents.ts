@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { DocType } from "@/generated/prisma/enums";
 import { UserError } from "./action";
+import { assertInvoiceAllowed } from "./billing";
 import { db, runTx, type Tx } from "./db";
 import { NOTE_REASONS, isNote, kindOfType, salesType } from "./doc-kinds";
 import { eventItems } from "./events/items";
@@ -117,6 +118,7 @@ export async function saveDocument(ctx: CompanyContext, type: DocType, id: strin
     const company = await tx.company.findUniqueOrThrow({ where: { id: companyId } });
     if (!company.stateCode) throw new UserError("Finish company setup (state and address) before creating documents.");
     if (type !== "QUOTATION") await assertNotLocked(tx, companyId, input.date);
+    if (!id && type === "INVOICE") await assertInvoiceAllowed(tx, companyId);
     const party = await tx.party.findFirst({ where: { id: input.partyId, companyId } });
     if (!party) throw new UserError("Select a valid party", "partyId");
 

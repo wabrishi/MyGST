@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
+import { syncPlanLapses } from "@/lib/billing";
 import { deliverPending } from "@/lib/events/outbox";
 import { deliverNotificationEmails, pruneNotifications } from "@/lib/notify";
 import { runDueJobs } from "@/lib/plugins/jobs";
@@ -34,13 +35,18 @@ async function handle(request: Request) {
     return { sent: 0, failed: 0 };
   });
   const notificationsPruned = await pruneNotifications().catch(() => 0);
+  // Bought plugins pause while a company's paid plan has lapsed, and resume on renewal.
+  const plans = await syncPlanLapses().catch((e: Error) => {
+    console.error("[billing] plan lapses:", e.message);
+    return { paused: 0, resumed: 0 };
+  });
   // Housekeeping (cheap, indexed): plugin logs older than 30 days.
   const pruned = await db.pluginLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 30 * 864e5) } } }).catch(() => ({ count: 0 }));
   // Shown on Admin → System ("cron last ran").
   await db.systemState
     .upsert({ where: { key: "cron.lastTick" }, create: { key: "cron.lastTick", value: { at: new Date().toISOString(), events } }, update: { value: { at: new Date().toISOString(), events } } })
     .catch(() => {});
-  return Response.json({ events, jobs, reminders, emails, notificationsPruned, pluginLogsPruned: pruned.count });
+  return Response.json({ events, jobs, reminders, emails, notificationsPruned, plans, pluginLogsPruned: pruned.count });
 }
 
 export const GET = handle;

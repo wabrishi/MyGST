@@ -22,11 +22,11 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  sessions      Session[]
-  accounts      Account[]
-  memberships   Membership[]
-  platformRoles PlatformRoleAssignment[]
-  notifications Notification[]
+  sessions          Session[]
+  accounts          Account[]
+  memberships       Membership[]
+  platformRoles     PlatformRoleAssignment[]
+  notifications     Notification[]
   notificationPrefs NotificationPref[]
 
   @@map("user")
@@ -82,60 +82,66 @@ model Verification {
 // ───────────────────────── Tenancy ─────────────────────────
 
 model Company {
-  id               String    @id @default(cuid())
+  id               String      @id @default(cuid())
   legalName        String
-  tradeName        String    @default("")
-  gstin            String    @default("")
-  address          String    @default("") @db.VarChar(500)
-  city             String    @default("")
-  pincode          String    @default("")
-  stateCode        String    @db.Char(2)
-  phone            String    @default("")
-  email            String    @default("")
-  logo             Bytes?    @db.MediumBlob
+  tradeName        String      @default("")
+  gstin            String      @default("")
+  address          String      @default("") @db.VarChar(500)
+  city             String      @default("")
+  pincode          String      @default("")
+  stateCode        String      @db.Char(2)
+  phone            String      @default("")
+  email            String      @default("")
+  logo             Bytes?      @db.MediumBlob
   logoMime         String?
-  bankName         String    @default("")
-  bankAccount      String    @default("")
-  bankIfsc         String    @default("")
-  bankBranch       String    @default("")
-  upiId            String    @default("")
-  terms            String?   @db.Text
-  pricesIncludeTax Boolean   @default(false)
+  bankName         String      @default("")
+  bankAccount      String      @default("")
+  bankIfsc         String      @default("")
+  bankBranch       String      @default("")
+  upiId            String      @default("")
+  terms            String?     @db.Text
+  pricesIncludeTax Boolean     @default(false)
   /// New parties with an email get an "Invite to MyGSTBook" tick box, ticked by default when this is on.
-  inviteParties    Boolean   @default(true)
+  inviteParties    Boolean     @default(true)
   /// Books are locked (closed financial years) up to and including this date.
-  lockedUntil      DateTime? @db.Date
+  lockedUntil      DateTime?   @db.Date
   /// Set when the owner finishes the setup wizard.
   setupCompletedAt DateTime?
   /// Suspended by a platform super-admin: members can't open the company.
   suspendedAt      DateTime?
   /// "SIGNUP" (self-service) or "ADMIN" (created from the super-admin panel).
-  createdVia       String    @default("SIGNUP")
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdVia       String      @default("SIGNUP")
+  /// Subscription (src/lib/plans.ts): paid plan, its billing cycle and end; the free Business trial's end.
+  plan             CompanyPlan @default(FREE)
+  planCycle        PlanCycle?
+  planEndsAt       DateTime?
+  trialEndsAt      DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
-  memberships    Membership[]
-  invitations    Invitation[]
-  roles          CompanyRole[]
-  parties        Party[]
-  products       Product[]
-  numberSeries   NumberSeries[]
-  documents      Document[]
-  purchases      PurchaseBill[]
-  purchaseOrders PurchaseOrder[]
-  payments       Payment[]
-  auditLogs      AuditLog[]
-  backupTargets  BackupTarget[]
-  apiKeys        ApiKey[]
-  integration    CompanyIntegration?
-  outboxEvents   OutboxEvent[]
-  plugins        CompanyPlugin[]
-  pluginData     PluginData[]
-  pluginRecords  PluginRecord[]
-  pluginJobRuns  PluginJobRun[]
-  partyInvites   PartyInvite[]
-  sharedOut      SharedDocument[] @relation("SharedFrom")
-  sharedIn       SharedDocument[] @relation("SharedTo")
+  memberships     Membership[]
+  billingRequests BillingRequest[]
+  invitations     Invitation[]
+  roles           CompanyRole[]
+  parties         Party[]
+  products        Product[]
+  numberSeries    NumberSeries[]
+  documents       Document[]
+  purchases       PurchaseBill[]
+  purchaseOrders  PurchaseOrder[]
+  payments        Payment[]
+  auditLogs       AuditLog[]
+  backupTargets   BackupTarget[]
+  apiKeys         ApiKey[]
+  integration     CompanyIntegration?
+  outboxEvents    OutboxEvent[]
+  plugins         CompanyPlugin[]
+  pluginData      PluginData[]
+  pluginRecords   PluginRecord[]
+  pluginJobRuns   PluginJobRun[]
+  partyInvites    PartyInvite[]
+  sharedOut       SharedDocument[]    @relation("SharedFrom")
+  sharedIn        SharedDocument[]    @relation("SharedTo")
 
   @@index([gstin])
   @@map("company")
@@ -830,6 +836,9 @@ model Plugin {
   installedAt    DateTime?
   installedBy    String?
   lastError      String?            @db.VarChar(500)
+  /// Plugin shop: one-time price in rupees (null = not sold) and the shop card's description.
+  price          Int?
+  shopBlurb      String?            @db.VarChar(500)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
@@ -864,6 +873,10 @@ model CompanyPlugin {
   apiKeyId            String?
   enabledAt           DateTime?
   enabledBy           String?
+  /// Bought in the Plugin shop (one-time, for life).
+  purchasedAt         DateTime?
+  /// A bought plugin pauses while the company's paid plan has lapsed (src/lib/billing.ts syncPlanLapses).
+  planLapsed          Boolean   @default(false)
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   company             Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -1123,4 +1136,54 @@ model NotificationBroadcast {
 
   @@index([createdAt])
   @@map("notification_broadcast")
+}
+
+enum CompanyPlan {
+  FREE
+  BUSINESS
+  ENTERPRISE
+}
+
+enum PlanCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum BillingRequestKind {
+  PLAN
+  PLUGIN
+}
+
+enum BillingRequestStatus {
+  REQUESTED
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+/// A customer's request for the Business plan or a shop plugin, paid directly; a platform admin confirms it.
+model BillingRequest {
+  id           String               @id @default(cuid())
+  companyId    String
+  kind         BillingRequestKind
+  pluginId     String?              @db.VarChar(64)
+  cycle        PlanCycle?
+  /// Rupees (before GST), the price when requested.
+  amount       Int
+  status       BillingRequestStatus @default(REQUESTED)
+  /// Payment reference the customer entered (UPI / bank UTR).
+  reference    String               @default("") @db.VarChar(100)
+  customerNote String               @default("") @db.VarChar(500)
+  adminNote    String               @default("") @db.VarChar(500)
+  requestedBy  String
+  decidedBy    String?
+  decidedAt    DateTime?
+  /// PLAN: the plan's end date after confirming.
+  periodEndsAt DateTime?
+  createdAt    DateTime             @default(now())
+  company      Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([companyId, createdAt])
+  @@map("billing_request")
 }

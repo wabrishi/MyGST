@@ -9,7 +9,7 @@ import { STATE_LABEL, companyPluginState, type CompanyPluginState } from "@/lib/
 import { PLUGIN_EVENTS, PLUGIN_PERMISSIONS, type PluginEvent, type PluginPermission } from "@/lib/plugins/manifest";
 import { manifestOf } from "@/lib/plugins/runner";
 import { codeFor, uploadedLoadError } from "@/lib/plugins/uploaded";
-import { AvailabilityForm, CompanyAccessToggle, InstallPanel, UninstallButton } from "../plugins-client";
+import { AvailabilityForm, CompanyAccessToggle, InstallPanel, ShopListingForm, UninstallButton } from "../plugins-client";
 
 export const metadata = { title: "Plugin" };
 
@@ -17,6 +17,7 @@ const STATE_COLOR: Record<CompanyPluginState, "green" | "gray" | "amber" | "red"
   ACTIVE: "green",
   OFF: "gray",
   PAUSED: "amber",
+  PLAN_LAPSED: "amber",
   BLOCKED: "red",
   NOT_ALLOWED: "gray",
   UNAVAILABLE: "gray",
@@ -123,7 +124,7 @@ export default async function AdminPluginPage({ params, searchParams }: PageProp
                           <div className="font-mono text-xs text-muted">{c.gstin || "Unregistered"}</div>
                         </Td>
                         <Td>
-                          <Badge color={STATE_COLOR[state]}>{STATE_LABEL[state]}</Badge>
+                          <Badge color={STATE_COLOR[state]}>{STATE_LABEL[state]}</Badge> {cp?.purchasedAt && <Badge color="blue">Bought</Badge>}
                           {cp?.pausedReason && <div className="mt-1 max-w-72 text-xs text-warning">{cp.pausedReason}</div>}
                         </Td>
                         <Td className="text-right">
@@ -181,6 +182,12 @@ export default async function AdminPluginPage({ params, searchParams }: PageProp
               <a href={`/admin/plugins/${plugin.id}/download`} download className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-medium hover:bg-surface-2">
                 <Download size={15} /> Download {plugin.kind === "EXTERNAL" ? "manifest.json" : `${plugin.id}-${plugin.version}.mygst-plugin.js`}
               </a>
+            </Card>
+          )}
+          {installed && (
+            <Card className="p-5">
+              <h2 className="mb-3 font-semibold">Plugin shop</h2>
+              <ShopListingForm pluginId={plugin.id} price={plugin.price} shopBlurb={plugin.shopBlurb ?? ""} buyers={cps.filter((c) => c.purchasedAt).length} />
             </Card>
           )}
           {installed && (

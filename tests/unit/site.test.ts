@@ -4,10 +4,10 @@ import { contactEmailHtml, contactSchema, formToken, MIN_FILL_MS, spamCheck } fr
 import { COMPARISON, PLANS, planPrice } from "@/lib/site";
 
 describe("pricing", () => {
-  it("monthly and yearly prices (yearly = 10 months for Business)", () => {
+  it("monthly and yearly prices (Business: ₹99 a month or ₹984 a year)", () => {
     const business = PLANS.find((p) => p.id === "business")!;
-    expect(planPrice(business, "monthly")).toEqual({ perMonth: 499, billed: 499 });
-    expect(planPrice(business, "yearly")).toEqual({ perMonth: 416, billed: 4990 });
+    expect(planPrice(business, "monthly")).toEqual({ perMonth: 99, billed: 99 });
+    expect(planPrice(business, "yearly")).toEqual({ perMonth: 82, billed: 984 });
     expect(planPrice(PLANS.find((p) => p.id === "starter")!, "yearly")).toEqual({ perMonth: 0, billed: 0 });
     expect(planPrice(PLANS.find((p) => p.id === "enterprise")!, "monthly")).toBeNull();
   });

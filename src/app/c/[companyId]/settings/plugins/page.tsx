@@ -1,4 +1,5 @@
 import { Puzzle } from "lucide-react";
+import Link from "next/link";
 import { Alert, Badge, Card, CardHeader, Empty } from "@/components/ui";
 import { isTurnedOn } from "@/lib/plugins/access";
 import { recentPluginErrors } from "@/lib/plugins/log";
@@ -41,7 +42,7 @@ export default async function CompanyPluginsPage({ params }: PageProps<"/c/[comp
                   <span className="flex flex-wrap items-center gap-2">
                     {e.manifest.name}
                     <span className="text-xs font-normal text-muted">v{e.manifest.version}</span>
-                    {e.active ? <Badge color="green">On</Badge> : e.cp?.pausedReason && on ? <Badge color="amber">Paused</Badge> : <Badge>Off</Badge>}
+                    {e.active ? <Badge color="green">On</Badge> : (e.cp?.pausedReason || e.cp?.planLapsed) && on ? <Badge color="amber">Paused</Badge> : <Badge>Off</Badge>}
                   </span>
                 }
                 description={e.manifest.description}
@@ -56,6 +57,15 @@ export default async function CompanyPluginsPage({ params }: PageProps<"/c/[comp
                 }
               />
               <div className="flex flex-col gap-4 p-5">
+                {e.cp?.planLapsed && (
+                  <Alert kind="warning">
+                    Paused: your Business plan has ended. You still own this plugin; it comes back on as soon as you{" "}
+                    <Link href={`/c/${ctx.companyId}/settings/billing`} className="font-medium underline">
+                      renew
+                    </Link>
+                    .
+                  </Alert>
+                )}
                 {e.cp?.pausedReason && (
                   <Alert kind="warning">
                     {e.cp.pausedReason} Fix the settings below if needed, then turn the plugin back on.

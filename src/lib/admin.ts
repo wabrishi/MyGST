@@ -44,6 +44,17 @@ export const adminGrants = cache(async (userId: string, email: string): Promise<
   return { permissions, roles: rows.map(({ role: { id, key, name } }) => ({ id, key, name })), breakGlass };
 });
 
+/** Active users who hold an admin permission (platform roles, plus the break-glass emails). */
+export async function adminsWith(perm: AdminPermission) {
+  const roles = await db.platformRole.findMany({ select: { id: true, key: true, permissions: true } });
+  const roleIds = roles.filter((r) => platformRolePermissions(r).includes(perm)).map((r) => r.id);
+  const emails = [...adminEmails()];
+  return db.user.findMany({
+    where: { disabledAt: null, OR: [{ platformRoles: { some: { roleId: { in: roleIds } } } }, ...(emails.length ? [{ email: { in: emails } }] : [])] },
+    select: { id: true, email: true, name: true },
+  });
+}
+
 /** True if the user can open the admin panel at all. */
 export async function hasAdminAccess(user: SessionUser | null | undefined) {
   if (!user) return false;

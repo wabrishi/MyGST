@@ -1,12 +1,15 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { Logo } from "@/components/brand";
 import { NotificationBell } from "@/components/notification-bell";
 import { Avatar } from "@/components/ui";
 import { hasAdminAccess } from "@/lib/admin";
+import { companyPlan, fmtDate, invoicesThisMonth } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { availableFys, getSelectedFy } from "@/lib/fy-context";
 import { financialYear, todayIST } from "@/lib/gst/fy";
 import { can, roleNames } from "@/lib/permissions";
+import { daysLeft, FREE_INVOICES_PER_MONTH } from "@/lib/plans";
 import { getNavLayout } from "@/lib/nav-store";
 import { latestNotifications, unreadCount } from "@/lib/notify";
 import { unreadReceivedCount } from "@/lib/sharing";
@@ -34,6 +37,19 @@ export default async function CompanyLayout({ children, params }: LayoutProps<"/
     latestNotifications(ctx.user.id, ctx.companyId),
   ]);
   const badges = { received };
+  // Plan banner: the trial or paid plan ends within 7 days, or the Free plan's invoices are running out.
+  const plan = await companyPlan(ctx.companyId).catch(() => null);
+  const used = plan && !plan.effective.unlimited ? await invoicesThisMonth(ctx.companyId).catch(() => 0) : 0;
+  const ending = plan?.effective.endsAt && plan.effective.kind !== "ENTERPRISE" ? daysLeft(plan.effective.endsAt) : null;
+  const billingHref = can(ctx, "company.settings") ? `/c/${companyId}/settings/billing` : null;
+  const planBanner =
+    plan && ending !== null && ending <= 7
+      ? `Your ${plan.effective.kind === "TRIAL" ? "free Business trial" : "Business plan"} ends ${ending === 0 ? "today" : ending === 1 ? "tomorrow" : `in ${ending} days`} (${fmtDate(plan.effective.endsAt!)}).`
+      : plan && !plan.effective.unlimited && used >= FREE_INVOICES_PER_MONTH * 0.8
+        ? used >= FREE_INVOICES_PER_MONTH
+          ? `You've used all ${FREE_INVOICES_PER_MONTH} free invoices this month.`
+          : `You've used ${used} of ${FREE_INVOICES_PER_MONTH} free invoices this month.`
+        : null;
   const lockedUntil = company.lockedUntil?.toISOString().slice(0, 10) ?? null;
   if (!fys.includes(selectedFy)) fys.unshift(selectedFy);
   const notCurrent = selectedFy !== financialYear(todayIST());
@@ -86,6 +102,17 @@ export default async function CompanyLayout({ children, params }: LayoutProps<"/
           </div>
         </header>
 
+        {planBanner && (
+          <div className="no-print flex flex-wrap items-center gap-2 border-b border-primary/20 bg-primary/5 px-4 py-2 text-[13px] md:px-6">
+            <Sparkles size={15} className="shrink-0 text-primary" />
+            <span>{planBanner}</span>
+            {billingHref && (
+              <Link href={billingHref} className="font-medium text-primary hover:underline">
+                {plan?.effective.kind === "BUSINESS" ? "Renew →" : "Upgrade to Business →"}
+              </Link>
+            )}
+          </div>
+        )}
         {notCurrent && (
           <div className="no-print flex items-center gap-2 border-b border-warning/25 bg-warning-soft px-4 py-2 text-[13px] text-warning md:px-6">
             <AlertTriangle size={15} className="shrink-0" />

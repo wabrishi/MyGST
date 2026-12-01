@@ -16,6 +16,8 @@ export interface CompanyPluginRow {
   blocked: boolean;
   enabled: boolean | null;
   pausedReason: string | null;
+  /** A bought (shop) plugin while the company's paid plan has lapsed. */
+  planLapsed?: boolean;
 }
 
 /** May this company use the plugin at all (super-admin decision)? */
@@ -31,10 +33,10 @@ export const isTurnedOn = (p: PluginRow, cp: Pick<CompanyPluginRow, "enabled"> |
 
 /** Runs hooks, shows pages and widgets for this company. */
 export function isPluginActive(p: PluginRow, cp: CompanyPluginRow | null | undefined) {
-  return isAvailableTo(p, cp) && isTurnedOn(p, cp) && !cp?.pausedReason;
+  return isAvailableTo(p, cp) && isTurnedOn(p, cp) && !cp?.pausedReason && !cp?.planLapsed;
 }
 
-export type CompanyPluginState = "ACTIVE" | "OFF" | "PAUSED" | "BLOCKED" | "NOT_ALLOWED" | "UNAVAILABLE";
+export type CompanyPluginState = "ACTIVE" | "OFF" | "PAUSED" | "PLAN_LAPSED" | "BLOCKED" | "NOT_ALLOWED" | "UNAVAILABLE";
 
 /** Human status for admin tables. */
 export function companyPluginState(p: PluginRow, cp: CompanyPluginRow | null | undefined): CompanyPluginState {
@@ -42,6 +44,7 @@ export function companyPluginState(p: PluginRow, cp: CompanyPluginRow | null | u
   if (p.availability === "SELECTED" && !cp?.allowed) return "NOT_ALLOWED";
   if (p.availability === "ALL" && cp?.blocked) return "BLOCKED";
   if (!isTurnedOn(p, cp)) return "OFF";
+  if (cp?.planLapsed) return "PLAN_LAPSED";
   if (cp?.pausedReason) return "PAUSED";
   return "ACTIVE";
 }
@@ -50,6 +53,7 @@ export const STATE_LABEL: Record<CompanyPluginState, string> = {
   ACTIVE: "Active",
   OFF: "Turned off by owner",
   PAUSED: "Paused (errors)",
+  PLAN_LAPSED: "Paused (plan expired)",
   BLOCKED: "Blocked by admin",
   NOT_ALLOWED: "Not allowed",
   UNAVAILABLE: "Unavailable",

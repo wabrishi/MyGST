@@ -1,18 +1,22 @@
 import { Check, Minus } from "lucide-react";
+import { FREE_INVOICES_PER_MONTH, PLAN_PRICES, TRIAL_DAYS } from "@/lib/plans";
 import { COMPARISON, PLANS } from "@/lib/site";
 import { Container, CtaBand, Faq, PageHero, SectionHeading } from "../ui";
 import { PricingCards } from "./pricing-toggle";
 
 export const metadata = {
   title: "Pricing",
-  description: "Simple pricing for GST billing: a free Starter plan, Business for growing teams, and Enterprise for custom needs.",
+  description: `GST billing from ₹${Math.round(PLAN_PRICES.YEARLY / 12)} a month: a Free plan with ${FREE_INVOICES_PER_MONTH} invoices a month, Business with unlimited invoices and the Plugin shop, and Enterprise for custom needs.`,
 };
 
 const PRICING_FAQ = [
-  { q: "Is the Starter plan really free?", a: "Yes, for one company and up to two users, with no time limit and no card needed." },
+  { q: "Is the Free plan really free?", a: `Yes, with no time limit and no card needed. It includes ${FREE_INVOICES_PER_MONTH} invoices a month and everything else in MyGSTBook. New companies also get ${TRIAL_DAYS} days of Business free.` },
   { q: "Do prices include GST?", a: "No. Prices are shown before GST; 18% GST is added to your bill." },
   { q: "Can I change plans later?", a: "Yes. Move up or down at any time; your data stays exactly where it is." },
-  { q: "How does yearly billing work?", a: "Pay for ten months and get twelve: the yearly price includes two months free." },
+  { q: "How does yearly billing work?", a: `Pay ₹${PLAN_PRICES.YEARLY} once a year instead of ₹${PLAN_PRICES.MONTHLY} a month: about ₹${Math.round(PLAN_PRICES.YEARLY / 12)} a month.` },
+  { q: "How do I pay?", a: "In Settings → Plan & billing: pay by UPI or bank transfer, enter the payment reference, and we switch your plan on as soon as we confirm it, usually within a working day." },
+  { q: "What is the Plugin shop?", a: "Extra features you can add to MyGSTBook, such as a CRM. Business plan customers buy each plugin once and keep it for life; it pauses if the plan lapses and comes back when you renew." },
+  { q: "What happens if I don't renew?", a: `Nothing is deleted. Your company moves to the Free plan (${FREE_INVOICES_PER_MONTH} invoices a month) and plugins you bought pause until you renew.` },
   { q: "Do you help us move from another software?", a: "Yes. Enterprise includes help with moving your customers, products and opening balances. Contact us and we'll plan it with you." },
 ];
 

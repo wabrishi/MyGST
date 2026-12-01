@@ -24,7 +24,10 @@ export type TemplateKey =
   | "share_status"
   | "overdue_digest"
   | "gst_due"
-  | "announcement";
+  | "announcement"
+  | "plan_expiring"
+  | "billing_decision"
+  | "billing_request";
 
 export interface TemplateDef {
   key: TemplateKey;
@@ -327,6 +330,75 @@ ${fallback("url")}`,
 <p>Hi {{name}},</p>
 <p>{{message}}</p>
 {{#if url}}<a class="btn" href="{{url}}">Learn more</a>{{/if}}`,
+  },
+  {
+    key: "plan_expiring",
+    label: "Plan ending soon",
+    description: "Notification email: the company's Business plan or free trial ends in 7 days, tomorrow or today. Switch it on or off in Admin → Notifications.",
+    vars: {
+      ...brandVar,
+      name: { help: "Recipient's name", sample: "Asha Rao" },
+      companyName: { help: "Company", sample: "Sharma Traders" },
+      planName: { help: "Business / Business trial / Enterprise", sample: "Business" },
+      endDate: { help: "End date", sample: "31 Dec 2026" },
+      when: { help: "in 7 days, tomorrow or today", sample: "in 7 days" },
+      url: { help: "Link to Plan & billing", sample: "https://example.com/c/…/settings/billing" },
+    },
+    subject: "Your {{brand}} {{planName}} plan ends {{when}}",
+    body: `<h1>Your plan ends {{when}}</h1>
+<p>Hi {{name}},</p>
+<p>The {{planName}} plan of <b>{{companyName}}</b> ends on <b>{{endDate}}</b>. After that the company moves to the Free plan: 50 invoices a month, and plugins you bought pause until you renew. Nothing is deleted.</p>
+<a class="btn" href="{{url}}">Renew now</a>
+${fallback("url")}`,
+  },
+  {
+    key: "billing_decision",
+    label: "Payment confirmed / not confirmed",
+    description: "Notification email: a platform admin confirmed (or couldn't confirm) a payment for the Business plan or a shop plugin. Switch it on or off in Admin → Notifications.",
+    vars: {
+      ...brandVar,
+      name: { help: "Recipient's name", sample: "Asha Rao" },
+      companyName: { help: "Company", sample: "Sharma Traders" },
+      item: { help: "What was bought", sample: "Business plan (yearly)" },
+      amount: { help: "Amount (before GST)", sample: "₹984" },
+      detail: { help: "Result or reason", sample: "Your Business plan is active until 1 Dec 2027." },
+      url: { help: "Link to Plan & billing", sample: "https://example.com/c/…/settings/billing" },
+    },
+    subject: "{{item}}: {{detail}}",
+    body: `<h1>{{item}}</h1>
+<p>Hi {{name}},</p>
+<p>{{detail}}</p>
+<table class="summary">
+<tr><td>Company</td><td>{{companyName}}</td></tr>
+<tr><td>For</td><td>{{item}}</td></tr>
+<tr class="total"><td>Amount</td><td>{{amount}} + GST</td></tr>
+</table>
+<a class="btn" href="{{url}}">Open Plan &amp; billing</a>
+${fallback("url")}`,
+  },
+  {
+    key: "billing_request",
+    label: "New payment to confirm (admins)",
+    description: "Sent to platform admins when a company reports a payment for the Business plan or a shop plugin.",
+    vars: {
+      ...brandVar,
+      name: { help: "Admin's name", sample: "Admin" },
+      companyName: { help: "Company", sample: "Sharma Traders" },
+      item: { help: "What they asked for", sample: "Business plan (yearly)" },
+      amount: { help: "Amount (before GST)", sample: "₹984" },
+      reference: { help: "Payment reference", sample: "UTR 4123 5567 8890" },
+      url: { help: "Link to Admin → Subscriptions", sample: "https://example.com/admin/subscriptions" },
+    },
+    subject: "Confirm payment: {{companyName}}, {{item}}",
+    body: `<h1>A payment to confirm</h1>
+<p><b>{{companyName}}</b> says they paid for <b>{{item}}</b>.</p>
+<table class="summary">
+<tr><td>Reference</td><td>{{reference}}</td></tr>
+<tr class="total"><td>Amount</td><td>{{amount}} + GST</td></tr>
+</table>
+<p>Check your bank or UPI app, then confirm or reject it.</p>
+<a class="btn" href="{{url}}">Open Subscriptions</a>
+${fallback("url")}`,
   },
 ];
 

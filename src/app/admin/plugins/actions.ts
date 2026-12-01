@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ok, run, UserError, type ActionResult } from "@/lib/action";
 import { adminAudit, requireAdminAction } from "@/lib/admin";
-import { addExternalPlugin, installPlugin, previewUpload, saveUpload, setAvailability, setCompanyAccess, syncCodePlugins, uninstallPlugin, type UploadPreview } from "@/lib/plugins/manage";
+import { addExternalPlugin, installPlugin, previewUpload, saveUpload, setAvailability, setCompanyAccess, setShopListing, syncCodePlugins, uninstallPlugin, type UploadPreview } from "@/lib/plugins/manage";
 import { MAX_BUNDLE_BYTES } from "@/lib/plugins/uploaded";
 
 const availability = z.enum(["ALL", "SELECTED", "NONE"]);
@@ -36,6 +36,30 @@ export async function adminSetAvailability(pluginId: string, input: { availabili
     });
     refresh(pluginId);
     return ok(undefined, `Saved.${changed(n)}`);
+  });
+}
+
+const listing = z.object({
+  forSale: z.boolean(),
+  price: z.coerce.number().int("Whole rupees only").min(1, "Enter a price of at least ₹1").max(1_000_000).optional(),
+  shopBlurb: z.string().trim().max(500).default(""),
+});
+
+/** Sell (or stop selling) a plugin in the company Plugin shop, for a one-time price. */
+export async function adminSetShopListing(pluginId: string, input: z.input<typeof listing>): Promise<ActionResult> {
+  return run(async () => {
+    const admin = await requireAdminAction("plugins.manage");
+    const v = listing.parse(input);
+    if (v.forSale && v.price == null) throw new UserError("Enter the price");
+    const r = await setShopListing(pluginId, { price: v.forSale ? v.price! : null, shopBlurb: v.shopBlurb });
+    await adminAudit(admin, "plugin.shop", "plugin", pluginId, { price: v.forSale ? v.price! : null });
+    refresh(pluginId);
+    return ok(
+      undefined,
+      v.forSale
+        ? `For sale at ₹${v.price} one-time.${r.toSelected ? " Availability changed to Selected companies, so only buyers (and companies you allow) get it." : ""}`
+        : "Removed from the Plugin shop. Companies that bought it keep it.",
+    );
   });
 }
 

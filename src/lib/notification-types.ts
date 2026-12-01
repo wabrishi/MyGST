@@ -14,13 +14,17 @@ export type NotificationType =
   | "share.withdrawn"
   | "reminder.overdue"
   | "reminder.gst_due"
-  | "announcement";
+  | "announcement"
+  | "billing.request"
+  | "billing.confirmed"
+  | "billing.rejected"
+  | "plan.expiring";
 
 export type Audience = "OWNERS" | "ACCESS";
 
 export interface NotificationTypeDef {
   key: NotificationType;
-  group: "Sharing" | "Reminders" | "Platform";
+  group: "Sharing" | "Reminders" | "Billing" | "Platform";
   label: string;
   description: string;
   /** Who it's for when the audience is "Everyone with access" (owners hold every permission). */
@@ -122,6 +126,71 @@ export const NOTIFICATION_TYPES: NotificationTypeDef[] = [
     body: "File {{returnName}} for {{period}} by {{dueDate}}. Your return data is ready in Reports.",
     emailTemplate: "gst_due",
     defaults: { inApp: true, email: true, audience: "ACCESS", userCanMute: true },
+  },
+  {
+    key: "plan.expiring",
+    group: "Billing",
+    label: "Plan ending soon",
+    description: "The Business plan or free trial ends in 7 days, tomorrow, or today.",
+    who: "Members who manage company settings (owners)",
+    vars: {
+      planName: { help: "Business / Business trial / Enterprise", sample: "Business" },
+      endDate: { help: "End date", sample: "31 Dec 2026" },
+      when: { help: "in 7 days, tomorrow or today", sample: "in 7 days" },
+    },
+    title: "Your {{planName}} plan ends {{when}}",
+    body: "It ends on {{endDate}}. Renew to keep unlimited invoices and your plugins.",
+    emailTemplate: "plan_expiring",
+    defaults: { inApp: true, email: true, audience: "ACCESS", userCanMute: false },
+  },
+  {
+    key: "billing.confirmed",
+    group: "Billing",
+    label: "Payment confirmed",
+    description: "We confirmed the company's payment: the Business plan was renewed or a shop plugin was added.",
+    who: "Members who manage company settings (owners)",
+    vars: {
+      item: { help: "What was bought", sample: "Business plan (yearly)" },
+      amount: { help: "Amount (before GST)", sample: "₹984" },
+      detail: { help: "Result", sample: "Your Business plan is active until 1 Dec 2027." },
+    },
+    title: "Payment confirmed: {{item}}",
+    body: "{{detail}}",
+    emailTemplate: "billing_decision",
+    defaults: { inApp: true, email: true, audience: "ACCESS", userCanMute: false },
+  },
+  {
+    key: "billing.rejected",
+    group: "Billing",
+    label: "Payment not confirmed",
+    description: "We couldn't confirm a payment the company reported.",
+    who: "Members who manage company settings (owners)",
+    vars: {
+      item: { help: "What was requested", sample: "Business plan (yearly)" },
+      amount: { help: "Amount (before GST)", sample: "₹984" },
+      detail: { help: "Our reason", sample: "We couldn't find a payment with that reference." },
+    },
+    title: "Payment not confirmed: {{item}}",
+    body: "{{detail}}",
+    emailTemplate: "billing_decision",
+    defaults: { inApp: true, email: true, audience: "ACCESS", userCanMute: false },
+  },
+  {
+    key: "billing.request",
+    group: "Platform",
+    label: "New payment to confirm (admins)",
+    description: "A company paid for the Business plan or a shop plugin and is waiting for confirmation. Goes to platform admins who manage subscriptions.",
+    who: "Platform admins who manage subscriptions",
+    vars: {
+      companyName: { help: "Company", sample: "Sharma Traders" },
+      item: { help: "What they asked for", sample: "Business plan (yearly)" },
+      amount: { help: "Amount (before GST)", sample: "₹984" },
+      reference: { help: "Payment reference they entered", sample: "UTR 4123 5567 8890" },
+    },
+    title: "{{companyName}} paid for {{item}}",
+    body: "{{amount}}, reference {{reference}}. Check your account and confirm it in Admin → Subscriptions.",
+    emailTemplate: "billing_request",
+    defaults: { inApp: true, email: true, audience: "ACCESS", userCanMute: false },
   },
   {
     key: "announcement",

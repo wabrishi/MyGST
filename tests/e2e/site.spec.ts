@@ -35,10 +35,10 @@ test("public website: pages, mobile menu, pricing switch", async ({ browser }) =
   await expect(page.getByRole("navigation", { name: "Website" }).getByRole("link", { name: "Contact" })).toHaveAttribute("aria-current", "page");
 
   await page.goto("/pricing");
-  await expect(page.getByTestId("price-business")).toContainText("₹499");
+  await expect(page.getByTestId("price-business")).toContainText("₹99");
   await page.getByRole("radio", { name: /Yearly/ }).click();
-  await expect(page.getByTestId("price-business")).toContainText("₹416");
-  await expect(page.getByTestId("price-business")).toContainText("₹4,990 billed yearly");
+  await expect(page.getByTestId("price-business")).toContainText("₹82");
+  await expect(page.getByTestId("price-business")).toContainText("₹984 billed yearly");
 
   // Phone menu
   await page.setViewportSize({ width: 390, height: 844 });

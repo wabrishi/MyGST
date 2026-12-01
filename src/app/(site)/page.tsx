@@ -299,7 +299,7 @@ export default function Home() {
       <section className="py-24">
         <Container>
           <SectionHeading eyebrow="Pricing" title="Start free. Upgrade when you grow.">
-            The Starter plan is free for one company. Business is {businessPrice ? inr(businessPrice.perMonth) : ""} a month for teams, purchases and backups.
+            The Free plan includes 50 invoices a month. Business is {businessPrice ? inr(businessPrice.perMonth) : ""} a month for unlimited invoices and the Plugin shop.
           </SectionHeading>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {PLANS.map((p) => {

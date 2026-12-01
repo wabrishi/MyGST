@@ -10,6 +10,8 @@ export const SETTINGS_TABS: ReadonlyArray<readonly [slug: string, label: string,
   ["backup", "Backup", "settings.backups"],
   ["api-keys", "API keys", "settings.apiKeys"],
   ["integrations", "Integrations", "settings.integrations"],
+  ["billing", "Plan & billing", "company.settings"],
   ["plugins", "Plugins", "settings.plugins"],
+  ["shop", "Plugin shop", "settings.plugins"],
   ["/setup", "Setup wizard", "company.settings"],
 ];

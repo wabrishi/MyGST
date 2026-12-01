@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAction } from "@/components/form-utils";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
 import type { UploadPreview } from "@/lib/plugins/manage";
-import { adminAddExternalPlugin, adminConfirmUpload, adminInstallPlugin, adminPreviewUpload, adminRescanPlugins, adminSetAvailability, adminSetCompanyAccess, adminUninstallPlugin } from "./actions";
+import { adminAddExternalPlugin, adminConfirmUpload, adminInstallPlugin, adminPreviewUpload, adminRescanPlugins, adminSetAvailability, adminSetCompanyAccess, adminSetShopListing, adminUninstallPlugin } from "./actions";
 
 const AVAILABILITY = [
   { value: "ALL", label: "All companies", hint: "Every company can use it (you can still block some)." },
@@ -122,6 +122,49 @@ export function AvailabilityForm({ pluginId, availability: saved, defaultEnabled
       {error && <Alert>{error}</Alert>}
       {message && <Alert kind="success">{message}</Alert>}
     </div>
+  );
+}
+
+/** Plugin shop: sell this plugin for a one-time price to Business plan companies. */
+export function ShopListingForm({ pluginId, price, shopBlurb, buyers }: { pluginId: string; price: number | null; shopBlurb: string; buyers: number }) {
+  const router = useRouter();
+  const { execute, pending, error, message } = useAction(adminSetShopListing.bind(null, pluginId));
+  const [forSale, setForSale] = useState(price != null);
+  const [amount, setAmount] = useState(price != null ? String(price) : "");
+  const [blurb, setBlurb] = useState(shopBlurb);
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if ((await execute({ forSale, price: forSale ? Number(amount) : undefined, shopBlurb: blurb }))?.ok) router.refresh();
+      }}
+    >
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={forSale} onChange={(e) => setForSale(e.target.checked)} />
+        Sell in the Plugin shop
+      </label>
+      {forSale && (
+        <>
+          <Field label="One-time price (₹, before GST)">
+            <Input type="number" min={1} step={1} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          </Field>
+          <Field label="Shop description" hint="Shown on the shop card. Leave empty to use the plugin's own description.">
+            <Textarea rows={3} maxLength={500} value={blurb} onChange={(e) => setBlurb(e.target.value)} />
+          </Field>
+        </>
+      )}
+      <p className="text-xs text-muted">
+        Only Business plan companies can buy. A bought plugin pauses if their plan lapses and comes back when they renew.{buyers ? ` ${buyers} compan${buyers === 1 ? "y owns" : "ies own"} it.` : ""}
+      </p>
+      {error && <Alert>{error}</Alert>}
+      {message && <Alert kind="success">{message}</Alert>}
+      <div>
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </div>
+    </form>
   );
 }
 

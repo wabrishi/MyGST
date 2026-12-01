@@ -1,9 +1,11 @@
 import { ArrowLeftRight, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand";
+import { NotificationBell } from "@/components/notification-bell";
 import { Avatar, Badge } from "@/components/ui";
 import { adminCan, requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
+import { latestNotifications, unreadCount } from "@/lib/notify";
 import { AdminMobileNav, AdminNav } from "./admin-nav";
 
 export const metadata = { title: { default: "Admin", template: "%s · MyGSTBook Admin" } };
@@ -14,7 +16,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const roleLabel = admin.breakGlass ? "Super admin" : admin.roles.map((r) => r.name).join(", ");
   const perms = [...admin.permissions];
   const unread = adminCan(admin, "messages.view") ? await db.contactMessage.count({ where: { readAt: null } }).catch(() => 0) : 0;
-  const badges = { "/admin/messages": unread };
+  const toConfirm = adminCan(admin, "subscriptions.manage") ? await db.billingRequest.count({ where: { status: "REQUESTED" } }).catch(() => 0) : 0;
+  const badges = { "/admin/messages": unread, "/admin/subscriptions": toConfirm };
+  const [bellUnread, bellItems] = await Promise.all([unreadCount(admin.user.id, null), latestNotifications(admin.user.id, null)]);
 
   const brand = (
     <div className="flex flex-col gap-2">
@@ -56,6 +60,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </div>
           <span className="hidden text-sm font-semibold lg:inline">Admin console</span>
           <div className="ml-auto flex items-center gap-3 text-[13px]">
+            <NotificationBell companyId={null} initialUnread={bellUnread} initialItems={bellItems} />
             <span className="hidden text-muted md:inline">{admin.user.email}</span>
             <Link href="/account" aria-label="My profile">
               <Avatar name={admin.user.name} size={30} />

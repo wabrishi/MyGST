@@ -9,6 +9,7 @@ import { createInvitation } from "@/lib/invitations";
 import { assertEmailHasNoCompany, assertNoCompany } from "@/lib/one-company";
 import { addMember, roleIdOf } from "@/lib/roles";
 import { sendTemplate } from "@/lib/email-render";
+import { trialEnd } from "@/lib/plans";
 import { optionalGstin, stateCode, trimmed } from "@/lib/validation";
 import { stateFromGstin } from "@/lib/gst/gstin";
 
@@ -45,7 +46,7 @@ export async function adminCreateCompany(input: NewCompanyInput): Promise<Action
     // Check before creating anything so a rejected owner doesn't leave an orphan company behind.
     const existingUser = await db.user.findUnique({ where: { email: ownerEmail } });
     if (existingUser) await assertNoCompany(existingUser.id, ownerEmail);
-    const company = await db.company.create({ data: { ...data, createdVia: "ADMIN" } });
+    const company = await db.company.create({ data: { ...data, createdVia: "ADMIN", trialEndsAt: trialEnd() } });
     await db.auditLog.create({ data: { companyId: company.id, userId: admin.user.id, action: "admin_create", entity: "company", entityId: company.id } });
     const companyName = company.tradeName || company.legalName;
     await adminAudit(admin, "company.create", "company", company.id, { name: companyName, ownerEmail });

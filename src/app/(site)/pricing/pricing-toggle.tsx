@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, cn } from "@/components/ui";
-import { inr, planPrice, type BillingCycle, type Plan } from "@/lib/site";
+import { inr, planPrice, yearlySaving, type BillingCycle, type Plan } from "@/lib/site";
 
 /** Plan cards with a monthly / yearly switch. */
 export function PricingCards({ plans }: { plans: Plan[] }) {
@@ -23,7 +23,7 @@ export function PricingCards({ plans }: { plans: Plan[] }) {
               className={cn("rounded-full px-5 py-2 text-sm font-medium transition-colors", cycle === c ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground/70 hover:text-foreground")}
             >
               {c === "monthly" ? "Monthly" : "Yearly"}
-              {c === "yearly" && <span className={cn("ml-2 text-xs", cycle === c ? "text-primary-foreground/80" : "text-success")}>2 months free</span>}
+              {c === "yearly" && <span className={cn("ml-2 text-xs", cycle === c ? "text-primary-foreground/80" : "text-success")}>Save {yearlySaving()}%</span>}
             </button>
           ))}
         </div>

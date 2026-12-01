@@ -217,6 +217,23 @@ export async function setAvailability(pluginId: string, opts: { availability?: P
   return fireTransitions(pluginId, before);
 }
 
+/**
+ * Plugin shop listing: a one-time price (null = not sold) and the card's description. A plugin for sale
+ * can't be available to all companies (it would be free), so ALL switches to SELECTED: buyers are allowed.
+ */
+export async function setShopListing(pluginId: string, opts: { price: number | null; shopBlurb: string }) {
+  const p = await db.plugin.findUnique({ where: { id: pluginId }, select: { availability: true } });
+  if (!p) throw new UserError("Plugin not found");
+  const before = await activeSnapshot(pluginId);
+  const toSelected = opts.price != null && p.availability === "ALL";
+  await db.plugin.update({
+    where: { id: pluginId },
+    data: { price: opts.price, shopBlurb: opts.shopBlurb || null, ...(toSelected && { availability: "SELECTED" }) },
+  });
+  await pluginLog(pluginId, null, "info", opts.price != null ? `For sale in the Plugin shop at ₹${opts.price}${toSelected ? " (now only for buyers and allowed companies)" : ""}` : "Removed from the Plugin shop");
+  return { changed: await fireTransitions(pluginId, before), toSelected };
+}
+
 /** Allow (SELECTED mode) or block (ALL mode) one company. */
 export async function setCompanyAccess(pluginId: string, companyId: string, access: { allowed?: boolean; blocked?: boolean }) {
   const before = await activeSnapshot(pluginId);

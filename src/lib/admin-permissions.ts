@@ -10,6 +10,7 @@ export const ADMIN_PERMISSION_GROUPS = [
     items: [
       ["companies.view", "See companies and their members"],
       ["companies.manage", "Create, suspend and reactivate companies; invite members"],
+      ["subscriptions.manage", "Confirm plan and plugin payments; change companies' plans"],
     ],
   },
   {
@@ -74,6 +75,7 @@ export function platformRolePermissions(role: { key: string | null; permissions?
 export const ADMIN_PAGES: ReadonlyArray<{ href: string; label: string; perm: AdminPermission; exact?: boolean }> = [
   { href: "/admin", label: "Overview", perm: "admin.dashboard", exact: true },
   { href: "/admin/companies", label: "Companies", perm: "companies.view" },
+  { href: "/admin/subscriptions", label: "Subscriptions", perm: "subscriptions.manage" },
   { href: "/admin/users", label: "Users", perm: "users.view" },
   { href: "/admin/messages", label: "Messages", perm: "messages.view" },
   { href: "/admin/website", label: "Website", perm: "website.manage" },

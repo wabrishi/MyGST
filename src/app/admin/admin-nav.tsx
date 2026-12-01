@@ -5,6 +5,7 @@ import {
   Blocks,
   Building2,
   Cloud,
+  CreditCard,
   Globe,
   KeyRound,
   LayoutDashboard,
@@ -30,7 +31,7 @@ const GROUPS: Array<{ title?: string; hrefs: string[] }> = [
   { hrefs: ["/admin"] },
   {
     title: "Customers",
-    hrefs: ["/admin/companies", "/admin/users", "/admin/roles"],
+    hrefs: ["/admin/companies", "/admin/subscriptions", "/admin/users", "/admin/roles"],
   },
   {
     title: "Website",
@@ -56,6 +57,7 @@ const GROUPS: Array<{ title?: string; hrefs: string[] }> = [
 const ICONS: Record<string, LucideIcon> = {
   "/admin": LayoutDashboard,
   "/admin/companies": Building2,
+  "/admin/subscriptions": CreditCard,
   "/admin/users": Users,
   "/admin/roles": KeyRound,
   "/admin/messages": MessageSquare,
